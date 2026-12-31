@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ajanda 2027</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd21f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ajanda 2027">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-180.png"><link rel="icon" href="ikon-192.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#ffd21f;color:#2b2d30;font:300 17px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top))}
+main{width:min(400px,100%)}
+.nokta{display:grid;grid-template-columns:repeat(7,14px);gap:14px;margin-bottom:34px}.nokta i{width:14px;height:14px;border-radius:50%;background:#fff}.nokta i:nth-child(7n){background:#2b2d30}
+h1{font-size:44px;line-height:1.05;margin:0 0 26px;font-weight:300;letter-spacing:-.02em}h1 b{font-weight:700}
+label{display:block;font-size:15px;margin-top:14px}
+input:not([type=file]){display:block;width:100%;height:54px;margin-top:5px;border:0;border-radius:12px;padding:0 16px;background:#fff;color:#2b2d30;font:400 17px -apple-system,"Helvetica Neue",Arial,sans-serif}
+button{font:700 17px -apple-system,"Helvetica Neue",Arial,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0}
+.ana{width:100%;height:54px;border-radius:12px;background:#2b2d30;color:#fff;margin-top:22px}
+.alt{display:flex;justify-content:space-between;gap:16px;margin-top:10px}.alt button{font-weight:400;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #2b2d30;outline-offset:2px}
+#m{min-height:3em;margin:14px 0 0;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="nokta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1><b>2027</b> Ajanda</h1>
+  <form id="giris" hidden>
+    <label>E-posta<input id="mail" type="email" autocomplete="username" autocapitalize="off" required></label>
+    <label>Parola<input id="par" type="password" autocomplete="current-password" required></label>
+    <button class="ana">Giriş yap</button>
+    <div class="alt"><button type="button" id="unut">Parolamı unuttum</button><button type="button" id="yeni" hidden>Hesap oluştur</button></div>
+  </form>
+  <form id="ypar" hidden><label>Yeni parola<input id="yp" type="password" autocomplete="new-password" minlength="10" required></label><button class="ana">Parolayı kaydet</button></form>
+  <div id="kur" hidden><p>Giriş tamam. Ajanda bu hesaba henüz yüklenmemiş.</p><button class="ana" id="sec" type="button">Ajanda dosyasını seç</button><input id="dosya" type="file" accept=".html,text/html" hidden></div>
+  <p id="m" role="status"></p>
+</main>
+<script src="ayar.js"></script>
+<script src="esitleme.js"></script>
+<script>
+{
+  const $ = i => document.getElementById(i), O = window.AJ_OWN, m = t => $('m').textContent = t;
+  const goster = i => { for (const k of ['giris', 'ypar', 'kur']) $(k).hidden = k != i };
+  const ac = d => { document.open(); document.write(d.html); document.close() };
+  async function basla() {
+    if (!O.linked()) { goster('giris'); m(''); O.acikMi().then(a => $('yeni').hidden = !a); return }
+    const v = await O.kayitli().catch(() => null);
+    if (v) { O.indir().catch(() => {}); ac(v); return }
+    goster(''); m('Ajandan açılıyor');
+    try { const d = await O.indir(); if (d) ac(d); else { goster('kur'); m('') } }
+    catch { if (!O.linked()) return basla(); m('Ajandaya ulaşılamadı. İnternetini kontrol edip sayfayı yenile.') }
+  }
+  $('giris').onsubmit = async e => { e.preventDefault(); m('Giriş yapılıyor'); try { await O.login($('mail').value.trim(), $('par').value, false); $('par').value = ''; basla() } catch (x) { m(x.message) } };
+  $('yeni').onclick = async () => { if ($('par').value.length < 10) return m('En az 10 karakterlik bir parola seç'); m('Hesap açılıyor'); try { const s = await O.login($('mail').value.trim(), $('par').value, true); $('par').value = ''; if (s) basla(); else m('E-postana gelen onay bağlantısına bas, sonra buradan giriş yap.') } catch (x) { m(x.message) } };
+  $('unut').onclick = async () => { const a = $('mail').value.trim(); if (!a) return m('Önce e-postanı yaz'); try { await O.sifirla(a); m('Yenileme bağlantısı e-postana gönderildi.') } catch (x) { m(x.message) } };
+  $('ypar').onsubmit = async e => { e.preventDefault(); try { await O.parola($('yp').value); $('yp').value = ''; basla() } catch (x) { m(x.message) } };
+  $('sec').onclick = () => $('dosya').click();
+  $('dosya').onchange = async e => { const f = e.target.files[0]; if (!f) return; m('Yükleniyor'); try { ac(await O.yukle(await f.text())) } catch (x) { m(x.message) } };
+  O.baglanti().then(t => { if (t == 'recovery') { goster('ypar'); m('') } else basla() }, x => { basla(); m(x.message) });
+}
+</script>
+</body>
+</html>
